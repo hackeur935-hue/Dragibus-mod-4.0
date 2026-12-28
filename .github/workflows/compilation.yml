@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - principal
 
 jobs:
   build:
@@ -24,21 +24,28 @@ jobs:
       - name: Configurer Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Trouver et compiler le mod
-        shell: bash
+      - name: Decompresser le projet
         run: |
-          echo "Recherche de Gradle..."
-          GRADLEW=$(find . -type f -name gradlew -print -quit)
+          ARCHIVE=$(find . -maxdepth 1 -name 'dragibus-magie-0.5.0-source*.zip' -print -quit)
+
+          if [ -z "$ARCHIVE" ]; then
+            echo "Archive ZIP introuvable"
+            exit 1
+          fi
+
+          mkdir extracted
+          unzip -q "$ARCHIVE" -d extracted
+
+      - name: Compiler le mod
+        run: |
+          GRADLEW=$(find extracted -type f -name gradlew -print -quit)
 
           if [ -z "$GRADLEW" ]; then
-            echo "ERREUR : gradlew introuvable"
-            find . -maxdepth 4 -type f
+            echo "Fichier gradlew introuvable"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$GRADLEW")
-          echo "Projet trouve : $PROJECT_DIR"
-
           cd "$PROJECT_DIR"
           chmod +x gradlew
           ./gradlew build
@@ -47,5 +54,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Dragibus-Magie
-          path: '**/build/libs/*.jar'
+          path: extracted/**/build/libs/*.jar
           if-no-files-found: error
+
