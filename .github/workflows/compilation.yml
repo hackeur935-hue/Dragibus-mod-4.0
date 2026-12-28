@@ -56,4 +56,3 @@ jobs:
           name: Dragibus-Magie
           path: extracted/**/build/libs/*.jar
           if-no-files-found: error
-
